@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0/1 Knapsack — Dynamic Programming Solver</title>
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Interactive 0/1 Knapsack solver: watch the DP table fill step by step, see the chosen items, and compare top-down memoization with bottom-up tabulation.">
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#111834; --card:#151d3b; --card2:#1b2447;
+    --line:#26305a; --txt:#e8ecf8; --dim:#9aa6c7; --dim2:#7683a8;
+    --acc:#4fd1c5; --acc2:#7c9cff; --amber:#ffb454; --pink:#ff7ba9;
+    --ok:#54d68a; --bad:#ff6b6b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #1a2350 0%, var(--bg) 55%) no-repeat, var(--bg);
+    color:var(--txt);
+    font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:40px;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+  header.top{padding:20px 0 10px}
+  .kicker{font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+  h1{font-size:23px;line-height:1.2;margin:6px 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--dim);font-size:13.5px;margin:0}
+  nav.tabs{
+    position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+    padding:8px 0;margin:14px 0 14px;
+    background:linear-gradient(var(--bg) 70%, rgba(11,16,32,.85));
+    backdrop-filter:blur(6px);
+  }
+  .tab{
+    appearance:none;border:1px solid var(--line);background:var(--card);color:var(--dim);
+    padding:9px 6px;border-radius:10px;font:600 13px/1 inherit;cursor:pointer;
+  }
+  .tab[aria-selected="true"]{background:linear-gradient(180deg,#22306a,#1a2450);color:#fff;border-color:#3a4a8a;box-shadow:0 2px 10px rgba(79,209,197,.12)}
+  section{display:none}
+  section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+  .card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:0 0 10px;font-weight:700}
+  .card h3{font-size:15px;margin:16px 0 6px;color:#fff}
+  .card p{margin:0 0 10px;color:#cfd7ee}
+  .muted{color:var(--dim);font-size:13px}
+  label{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+  input[type=number],input[type=text]{
+    width:100%;background:#0d1430;border:1px solid var(--line);color:var(--txt);
+    border-radius:9px;padding:9px 10px;font:15px var(--mono);-moz-appearance:textfield;
+  }
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus{outline:2px solid rgba(79,209,197,.45);outline-offset:1px}
+  .row{display:flex;gap:8px;align-items:flex-end}
+  .grow{flex:1}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--txt);
+    border-radius:10px;padding:10px 12px;font:600 13.5px/1 inherit;cursor:pointer;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:linear-gradient(180deg,#2fbfb3,#1d9c93);border-color:#38d0c2;color:#04231f}
+  .btn.ghost{background:transparent}
+  .btn.wide{width:100%}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .items{margin:10px 0 8px;display:flex;flex-direction:column;gap:8px}
+  .item{
+    display:grid;grid-template-columns:1fr 62px 62px 32px;gap:6px;align-items:end;
+    background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px;
+  }
+  .item .del{
+    border:1px solid var(--line);background:#241a2c;color:#ff9db4;border-radius:8px;
+    height:36px;width:32px;font-size:16px;line-height:1;cursor:pointer;padding:0;
+  }
+  .item .cap{font:11px/1.2 var(--mono);color:var(--dim2)}
+  .preset{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .controls{display:grid;grid-template-columns:auto auto 1fr;gap:8px;margin:2px 0 10px}
+  .caption{
+    font:12.5px/1.5 var(--mono);background:#0d1430;border:1px solid var(--line);
+    border-radius:10px;padding:9px 10px;color:#cfd7ee;min-height:56px;margin-bottom:10px;
+  }
+  .caption b{color:var(--acc)}
+  .caption .take{color:var(--amber)}
+  .caption .skip{color:var(--acc2)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin:0 0 8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#0d1430}
+  table{border-collapse:separate;border-spacing:0;font:13px var(--mono);width:max-content;min-width:100%}
+  th,td{padding:0;text-align:center}
+  thead th{
+    position:sticky;top:0;background:#16204a;color:var(--acc);font-weight:700;font-size:11.5px;
+    padding:7px 0;border-bottom:1px solid var(--line);min-width:38px;
+  }
+  thead th.corner{width:58px;min-width:58px;max-width:58px;font-size:10px;color:var(--dim);text-align:left;padding-left:6px;left:0;z-index:3}
+  tbody th{
+    position:sticky;left:0;background:#16204a;color:#dfe6ff;font-weight:600;font-size:11.5px;
+    padding:5px 6px;text-align:left;border-right:1px solid var(--line);white-space:nowrap;z-index:2;
+    width:58px;min-width:58px;max-width:58px;line-height:1.15;
+  }
+  tbody th .rn{display:block;font-size:12.5px}
+  tbody th .rnm{display:block;font-size:9.5px;font-weight:400;color:var(--dim);max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  thead th:first-child{left:0;z-index:3;background:#16204a}
+  td{min-width:38px;height:34px;border-bottom:1px solid #1c2650;border-right:1px solid #1c2650;color:#8e9cc4}
+  td.base{color:#b9c5e6;background:#101a3c}
+  td.done{color:#fff;background:#141d42}
+  td.cur{background:rgba(79,209,197,.22);color:#fff;font-weight:700;box-shadow:inset 0 0 0 2px var(--acc)}
+  td.srcA{background:rgba(255,180,84,.16);color:var(--amber);box-shadow:inset 0 0 0 1.5px rgba(255,180,84,.75)}
+  td.srcB{background:rgba(124,156,255,.16);color:var(--acc2);box-shadow:inset 0 0 0 1.5px rgba(124,156,255,.75)}
+  td .badge{display:block;font:9px/1 var(--mono);letter-spacing:.06em;opacity:.9;margin-top:1px}
+  .result{display:flex;flex-direction:column;gap:10px}
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .stat .k{font:11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim2)}
+  .stat .v{font:700 22px/1.2 var(--mono);color:#fff;margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:rgba(79,209,197,.13);border:1px solid rgba(79,209,197,.45);color:#bff6f1;border-radius:999px;padding:5px 10px;font:12.5px var(--mono)}
+  .chip span{color:var(--dim)}
+  .cmp{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 4px;display:table}
+  .cmp th,.cmp td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);font-size:12.5px;min-width:0;height:auto;background:none;position:static;color:var(--txt)}
+  .cmp th:first-child,.cmp td:first-child{text-align:left;font-family:inherit;color:var(--dim);font-size:12.5px}
+  .cmp thead th{color:var(--acc);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  .cmp tbody td{color:#fff}
+  .verdict{font-size:13px;color:#cfd7ee;background:#0d1430;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .verdict b{color:var(--acc)}
+  code{font-family:var(--mono);font-size:12.5px;background:#0d1430;border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:#cfe3ff}
+  pre{font-family:var(--mono);font-size:12px;line-height:1.55;background:#0d1430;border:1px solid var(--line);border-radius:10px;padding:11px;overflow-x:auto;color:#d6e2ff;margin:6px 0 10px}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:6px 10px;font-size:13.5px;margin:8px 0 0}
+  .kv dt{color:var(--dim);font:12px/1.5 var(--mono)}
+  .kv dd{margin:0;color:#e8ecf8;font-family:var(--mono);font-size:12.5px}
+  .example{width:100%;border-collapse:collapse;font:12.5px var(--mono);margin-top:6px}
+  .example th,.example td{border:1px solid var(--line);padding:6px 4px;text-align:center;color:#fff;background:none;position:static;min-width:0;height:auto}
+  .example thead th{color:var(--acc);font-size:11px;background:#16204a}
+  .example td:first-child,.example th:first-child{text-align:left;color:#dfe6ff;background:#16204a;white-space:nowrap}
+  .example tr.win td{background:rgba(79,209,197,.14);color:#bff6f1}
+  footer{color:var(--dim2);font-size:11.5px;text-align:center;padding:18px 0 4px}
+  .pill{display:inline-block;font:11px var(--mono);border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--dim);margin-right:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="kicker">Dynamic Programming · Course Project</div>
+    <h1>0/1 Knapsack — interactive solver</h1>
+    <p class="sub">Enter items and a capacity, watch the DP table fill cell by cell, see which items are chosen, then compare top-down memoization with bottom-up tabulation.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="tab-solve" aria-controls="pane-solve" aria-selected="true">Solver</button>
+    <button class="tab" role="tab" id="tab-cmp" aria-controls="pane-cmp" aria-selected="false">Compare</button>
+    <button class="tab" role="tab" id="tab-expl" aria-controls="pane-expl" aria-selected="false">Explain</button>
+  </nav>
+
+  <!-- ============================= SOLVER ============================= -->
+  <section id="pane-solve" class="on" role="tabpanel" aria-labelledby="tab-solve">
+
+    <div class="card">
+      <h2>1 · Input</h2>
+      <label for="capacity">Knapsack capacity</label>
+      <input id="capacity" type="number" inputmode="numeric" min="1" max="60" step="1" value="5">
+      <div class="items" id="items"></div>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn grow" id="addItem" type="button">+ Add item</button>
+        <button class="btn ghost" id="resetInputs" type="button">Reset</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Capacity and every weight are positive whole numbers. Weights above the capacity are allowed: the DP simply skips those items.</p>
+    </div>
+
+    <div class="card">
+      <h2>2 · DP table</h2>
+      <div class="controls">
+        <button class="btn primary" id="play" type="button">▶ Play</button>
+        <button class="btn" id="step" type="button">Step ›</button>
+        <button class="btn ghost" id="resetRun" type="button">Restart</button>
+      </div>
+      <div class="caption" id="caption" aria-live="polite"></div>
+      <div class="legend">
+        <span><i style="background:var(--acc)"></i>current cell</span>
+        <span><i style="background:var(--amber)"></i>include: dp[i−1][w−weight]</span>
+        <span><i style="background:var(--acc2)"></i>exclude: dp[i−1][w]</span>
+      </div>
+      <div class="tablewrap"><table id="dpTable"></table></div>
+      <p class="muted" style="margin:10px 0 0">Rows are the first <i>i</i> items, columns are capacities 0…W. Row 0 and column 0 are the base cases, so they are already 0.</p>
+    </div>
+
+    <div class="card">
+      <h2>3 · Result</h2>
+      <div class="result">
+        <div class="totals">
+          <div class="stat"><div class="k">Max value</div><div class="v" id="outValue">—</div></div>
+          <div class="stat"><div class="k">Total weight</div><div class="v" id="outWeight">—</div></div>
+        </div>
+        <div>
+          <div class="k muted" style="margin-bottom:6px">Chosen items</div>
+          <div class="chips" id="outItems"><span class="muted">Run the table to the end to see the chosen items.</span></div>
+        </div>
+        <button class="btn wide" id="showAll" type="button">Fill the whole table now</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= COMPARE ============================= -->
+  <section id="pane-cmp" role="tabpanel" aria-labelledby="tab-cmp">
+    <div class="card">
+      <h2>Top-down vs bottom-up</h2>
+      <p>Both methods solve the same recurrence on the same input. Top-down memoization starts from <code>dp[n][W]</code> and recurses, caching every state it meets. Bottom-up tabulation fills every cell of the table from <code>dp[0][0]</code> upwards.</p>
+      <button class="btn primary wide" id="runCmp" type="button">Run comparison on the current input</button>
+      <div id="cmpOut"></div>
+    </div>
+    <div class="card">
+      <h2>Stress test</h2>
+      <p class="muted">With 3 items and capacity 5 both methods finish in microseconds, which says little. This runs a fixed larger input (25 items, capacity 200 → 5,226 cells) many times so the difference in the measured time is real.</p>
+      <button class="btn wide" id="runStress" type="button">Run stress test</button>
+      <div id="stressOut"></div>
+    </div>
+  </section>
+
+  <!-- ============================= EXPLAIN ============================= -->
+  <section id="pane-expl" role="tabpanel" aria-labelledby="tab-expl">
+    <div class="card">
+      <h2>The problem</h2>
+      <p>Given a set of items, each with a weight and a value, and a knapsack with a limited capacity, find the maximum total value of items that can be selected without exceeding the capacity.</p>
+      <p><b>0/1 constraint:</b> each item can either be selected once (1) or not selected (0). Items cannot be divided or selected more than once.</p>
+      <p class="muted">Goal: maximize value with a weight constraint.</p>
+    </div>
+
+    <div class="card">
+      <h2>DP formulation</h2>
+      <dl class="kv">
+        <dt>State</dt><dd>dp[i][w] = max value using first i items with weight ≤ w</dd>
+        <dt>Base cases</dt><dd>dp[0][w] = 0 &nbsp;and&nbsp; dp[i][0] = 0</dd>
+        <dt>Transition</dt><dd>max(include item, exclude item)</dd>
+      </dl>
+      <pre>if weight[i-1] &lt;= w:
+    dp[i][w] = max(
+        value[i-1] + dp[i-1][w - weight[i-1]],
+        dp[i-1][w]
+    )
+else:
+    dp[i][w] = dp[i-1][w]</pre>
+      <p class="muted">The include branch takes item <i>i</i> and leaves <code>w − weight[i−1]</code> capacity for the first <code>i−1</code> items. The exclude branch keeps the first <code>i−1</code> items at the same capacity. The larger of the two is the answer for that cell.</p>
+    </div>
+
+    <div class="card">
+      <h2>Worked example</h2>
+      <p>A bag has a maximum capacity of 5 kg. We have 3 items, each with a weight and a value.</p>
+      <table class="example">
+        <thead><tr><th>Item</th><th>Weight</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Book</td><td>2</td><td>12</td></tr>
+          <tr><td>Laptop</td><td>3</td><td>20</td></tr>
+          <tr><td>Camera</td><td>4</td><td>25</td></tr>
+        </tbody>
+      </table>
+      <table class="example" style="margin-top:12px">
+        <thead><tr><th>Items</th><th>C1</th><th>C2</th><th>C3</th><th>C4</th><th>C5</th></tr></thead>
+        <tbody>
+          <tr><td>No items</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>Book only</td><td>0</td><td>12</td><td>12</td><td>12</td><td>12</td></tr>
+          <tr><td>Book + Laptop</td><td>0</td><td>12</td><td>20</td><td>20</td><td>32</td></tr>
+          <tr class="win"><td>All items</td><td>0</td><td>12</td><td>20</td><td>25</td><td>32</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px"><b>Answer: 32</b> — the best set is Book + Laptop (weight 5, value 12 + 20). The Camera is worth more than the Laptop on its own, but with 4 kg it leaves no room for the Book, so 25 loses to 32.</p>
+      <p class="muted">The solver opens on exactly this example, so the table it fills is this table.</p>
+    </div>
+
+    <div class="card">
+      <h2>Complexity</h2>
+      <dl class="kv">
+        <dt>Time</dt><dd>O(n · W) — one constant-time decision per cell, and there are (n+1)(W+1) cells</dd>
+        <dt>Space</dt><dd>O(n · W) for the full table; O(W) if only the previous row is kept and the chosen items are recovered another way</dd>
+      </dl>
+      <p class="muted" style="margin-top:10px">W is the capacity as a number, not the number of bits used to write it. That is why knapsack is pseudo-polynomial: the running time grows with the value of W.</p>
+    </div>
+
+    <div class="card">
+      <h2>Why this problem suits DP</h2>
+      <p><b>Overlapping subproblems.</b> The table asks the same question many times: “best value from the first i−1 items with capacity w−weight[i]” is needed by several later cells. Memoizing each answer once is what removes the repeated work of plain recursion.</p>
+      <p><b>Optimal substructure.</b> An optimal solution for the first i items with capacity w is built from an optimal solution for the first i−1 items. Either item i is in the set, and what remains must be optimal for the smaller capacity, or it is not, and the answer is the optimal value for the first i−1 items.</p>
+    </div>
+
+    <div class="card">
+      <h2>The two DP approaches</h2>
+      <h3>Top-down (memoization)</h3>
+      <p>Recursive + cache results. You solve the problem recursively and store the answers to subproblems so you do not repeat work.</p>
+      <p class="muted">Easy to write if you understand the recurrence; only the states that are actually reached get computed; risk of deep recursion on large inputs.</p>
+      <h3>Bottom-up (tabulation)</h3>
+      <p>Iteratively build a DP table. You solve the problem iteratively, starting from the smallest subproblem, and build up to the final answer.</p>
+      <p class="muted">Often faster than recursion, no risk of stack overflow, easy to optimize for space. It computes every cell, including cells the top-down run may never ask for.</p>
+    </div>
+
+    <div class="card">
+      <h2>How the numbers on the Compare tab are produced</h2>
+      <p>The two implementations in this page are separate functions over the same items and capacity. Each is timed with <code>performance.now()</code>, warmed up first, then repeated and averaged so the number is not one noisy sample. Time is reported in µs when it is under a millisecond.</p>
+      <p>Memory is counted, not guessed: bottom-up stores one 32-bit integer per cell, so its figure is <code>cells × 4 bytes</code>. Top-down stores one entry per reachable state in a JavaScript <code>Map</code>; the figure shown is <code>entries × 56 bytes</code>, an estimate of a Map entry's bookkeeping plus its number, and it is labelled as an estimate wherever it appears.</p>
+    </div>
+  </section>
+
+  <footer>Built for the Dynamic Programming course project · 0/1 Knapsack, memoization and tabulation.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DEFAULT_ITEMS = [
+    {name:"Book",   w:2, v:12},
+    {name:"Laptop", w:3, v:20},
+    {name:"Camera", w:4, v:25}
+  ];
+  var DEFAULT_CAP = 5;
+
+  var items = DEFAULT_ITEMS.map(function(o){ return {name:o.name, w:o.w, v:o.v}; });
+  var capacity = DEFAULT_CAP;
+
+  var dp = [];          // dp[i][w]
+  var steps = [];       // one entry per computed cell, row-major
+  var stepIdx = -1;     // -1 = nothing computed yet
+  var playing = false;
+  var timer = null;
+  var cellEls = [];     // cellEls[i][w] = <td>
+  var speedMs = 260;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------------------------------------------------------- tabs */
+  var tabs = [
+    {tab:$("tab-solve"), pane:$("pane-solve")},
+    {tab:$("tab-cmp"),   pane:$("pane-cmp")},
+    {tab:$("tab-expl"),  pane:$("pane-expl")}
+  ];
+  tabs.forEach(function(t){
+    t.tab.addEventListener("click", function(){
+      tabs.forEach(function(o){
+        var on = (o === t);
+        o.tab.setAttribute("aria-selected", on ? "true" : "false");
+        o.pane.classList.toggle("on", on);
+      });
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+  });
+
+  /* ---------------------------------------------------------- input form */
+  function renderItems(){
+    var box = $("items");
+    box.innerHTML = "";
+    items.forEach(function(it, idx){
+      var row = document.createElement("div");
+      row.className = "item";
+
+      var nameWrap = document.createElement("div");
+      var lab = document.createElement("label");
+      lab.textContent = "Item " + (idx+1);
+      lab.setAttribute("for", "name"+idx);
+      var nameIn = document.createElement("input");
+      nameIn.type = "text";
+      nameIn.id = "name"+idx;
+      nameIn.value = it.name;
+      nameIn.setAttribute("aria-label", "Name of item " + (idx+1));
+      nameIn.addEventListener("input", function(){ it.name = nameIn.value; rebuild(); });
+      nameWrap.appendChild(lab); nameWrap.appendChild(nameIn);
+
+      var wWrap = document.createElement("div");
+      var wl = document.createElement("label");
+      wl.textContent = "Weight"; wl.setAttribute("for","w"+idx);
+      var wIn = document.createElement("input");
+      wIn.type = "number"; wIn.inputMode = "numeric"; wIn.min = "1"; wIn.max = "60"; wIn.step = "1";
+      wIn.id = "w"+idx; wIn.value = it.w;
+      wIn.addEventListener("input", function(){
+        var n = parseInt(wIn.value, 10);
+        it.w = (isNaN(n) || n < 1) ? 1 : Math.min(n, 60);
+        rebuild();
+      });
+      wWrap.appendChild(wl); wWrap.appendChild(wIn);
+
+      var vWrap = document.createElement("div");
+      var vl = document.createElement("label");
+      vl.textContent = "Value"; vl.setAttribute("for","v"+idx);
+      var vIn = document.createElement("input");
+      vIn.type = "number"; vIn.inputMode = "numeric"; vIn.min = "0"; vIn.max = "9999"; vIn.step = "1";
+      vIn.id = "v"+idx; vIn.value = it.v;
+      vIn.addEventListener("input", function(){
+        var n = parseInt(vIn.value, 10);
+        it.v = (isNaN(n) || n < 0) ? 0 : Math.min(n, 9999);
+        rebuild();
+      });
+      vWrap.appendChild(vl); vWrap.appendChild(vIn);
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.innerHTML = "&times;";
+      del.setAttribute("aria-label", "Remove item " + (idx+1));
+      del.addEventListener("click", function(){
+        if (items.length <= 1) return;
+        items.splice(idx,1);
+        renderItems(); rebuild();
+      });
+
+      row.appendChild(nameWrap); row.appendChild(wWrap); row.appendChild(vWrap); row.appendChild(del);
+      box.appendChild(row);
+    });
+    $("addItem").disabled = items.length >= 10;
+  }
+
+  $("capacity").addEventListener("input", function(){
+    var n = parseInt(this.value, 10);
+    capacity = (isNaN(n) || n < 1) ? 1 : Math.min(n, 60);
+    rebuild();
+  });
+
+  $("addItem").addEventListener("click", function(){
+    if (items.length >= 10) return;
+    items.push({name:"Item " + (items.length+1), w:1, v:1});
+    renderItems(); rebuild();
+    var rows = $("items").children;
+    var last = rows[rows.length-1];
+    if (last) { var inp = last.querySelector("input"); if (inp) inp.focus(); }
+  });
+
+  $("resetInputs").addEventListener("click", function(){
+    items = DEFAULT_ITEMS.map(function(o){ return {name:o.name, w:o.w, v:o.v}; });
+    capacity = DEFAULT_CAP;
+    $("capacity").value = capacity;
+    renderItems(); rebuild();
+  });
+
+  /* ------------------------------------------------------------ the DP */
+  // Bottom-up: iterative table fill. Also produces the step trace the
+  // table animation walks through.
+  function solve(){
+    var n = items.length, W = capacity;
+    dp = [];
+    steps = [];
+    for (var i = 0; i <= n; i++){
+      dp.push(new Array(W+1).fill(0));
+    }
+    for (var ii = 1; ii <= n; ii++){
+      var wi = items[ii-1].w, vi = items[ii-1].v;
+      for (var w = 1; w <= W; w++){
+        var skip = dp[ii-1][w];
+        var res, take;
+        if (wi <= w){
+          var withItem = vi + dp[ii-1][w-wi];
+          take = withItem > skip;
+          res = take ? withItem : skip;
+        } else {
+          take = false;
+          res = skip;
+        }
+        dp[ii][w] = res;
+        steps.push({
+          i: ii, w: w, wt: wi, val: vi,
+          fits: wi <= w,
+          a: wi <= w ? dp[ii-1][w-wi] : null,
+          b: skip,
+          take: take, res: res
+        });
+      }
+    }
+  }
+
+  // Backtracking through the finished table to name the chosen items.
+  function chosen(){
+    var out = [], w = capacity;
+    for (var i = items.length; i >= 1; i--){
+      if (dp[i][w] !== dp[i-1][w]){
+        out.push({idx:i-1, item:items[i-1]});
+        w -= items[i-1].w;
+      }
+    }
+    return out.reverse();
+  }
+
+  /* ---------------------------------------------------------- rendering */
+  function rebuild(){
+    stop();
+    solve();
+    stepIdx = -1;
+    buildTable();
+    render(-1);
+  }
+
+  function buildTable(){
+    var n = items.length, W = capacity;
+    var t = $("dpTable");
+    t.innerHTML = "";
+    cellEls = [];
+
+    var thead = document.createElement("thead");
+    var hr = document.createElement("tr");
+    var corner = document.createElement("th");
+    corner.className = "corner";
+    corner.textContent = "i\\w";
+    hr.appendChild(corner);
+    for (var w = 0; w <= W; w++){
+      var th = document.createElement("th");
+      th.textContent = w;
+      hr.appendChild(th);
+    }
+    thead.appendChild(hr);
+    t.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    for (var i = 0; i <= n; i++){
+      var tr = document.createElement("tr");
+      var rh = document.createElement("th");
+      var nm2 = (i === 0) ? "base" : (items[i-1].name || ("Item " + i));
+      rh.innerHTML = '<span class="rn">' + i + '</span><span class="rnm">' + esc(nm2) + '</span>';
+      tr.appendChild(rh);
+      var rowEls = [];
+      for (var ww = 0; ww <= W; ww++){
+        var td = document.createElement("td");
+        if (i === 0 || ww === 0){
+          td.className = "base";
+          td.textContent = "0";
+        }
+        tr.appendChild(td);
+        rowEls.push(td);
+      }
+      cellEls.push(rowEls);
+      tbody.appendChild(tr);
+    }
+    t.appendChild(tbody);
+  }
+
+  function fmt(n){ return String(n); }
+
+  function render(idx){
+    var n = items.length, W = capacity;
+    // clear
+    for (var i = 0; i <= n; i++){
+      for (var w = 0; w <= W; w++){
+        var td = cellEls[i][w];
+        if (i === 0 || w === 0){
+          td.className = "base";
+          td.textContent = "0";
+          continue;
+        }
+        td.className = "";
+        td.textContent = "";
+      }
+    }
+    // everything already computed
+    for (var s = 0; s <= idx && s < steps.length; s++){
+      var st = steps[s];
+      var c = cellEls[st.i][st.w];
+      c.className = "done";
+      c.textContent = fmt(st.res);
+    }
+    var cur = (idx >= 0 && idx < steps.length) ? steps[idx] : null;
+    if (cur){
+      var cc = cellEls[cur.i][cur.w];
+      cc.className = "cur";
+      cc.textContent = fmt(cur.res);
+      if (cur.fits){
+        var a = cellEls[cur.i-1][cur.w - cur.wt];
+        a.className = "srcA";
+        a.innerHTML = fmt(cur.a) + '<span class="badge">incl</span>';
+      }
+      var b = cellEls[cur.i-1][cur.w];
+      b.className = "srcB";
+      b.innerHTML = fmt(cur.b) + '<span class="badge">excl</span>';
+    }
+    renderCaption(idx, cur);
+    renderResult(idx);
+    $("play").textContent = playing ? "❚❚ Pause" : "▶ Play";
+  }
+
+  function renderCaption(idx, cur){
+    var cap = $("caption");
+    var total = steps.length;
+    if (idx < 0){
+      cap.innerHTML = "<b>Ready.</b> " + total + " cells to fill. Press <b>Play</b> or <b>Step</b> to walk through the recurrence cell by cell.";
+      return;
+    }
+    if (idx >= total){
+      var last = steps[total-1];
+      cap.innerHTML = "<b>Table complete</b> (" + total + " steps). The answer sits in dp[" + items.length + "][" + capacity + "] = <b>" + last.res + "</b>. Press <b>Restart</b> to run it again.";
+      return;
+    }
+    var nm = items[cur.i-1].name || ("Item " + cur.i);
+    var head = "Step " + (idx+1) + "/" + total + " · dp[" + cur.i + "][" + cur.w + "] · " + nm + " (weight " + cur.wt + ", value " + cur.val + ")";
+    var body;
+    if (cur.fits){
+      body = "weight " + cur.wt + " ≤ " + cur.w + ", so max(" + cur.val + " + dp[" + (cur.i-1) + "][" + (cur.w-cur.wt) + "] = " + cur.a +
+             ", dp[" + (cur.i-1) + "][" + cur.w + "] = " + cur.b + ") = " + cur.res +
+             " → " + (cur.take ? '<span class="take">take it</span>' : '<span class="skip">leave it</span>');
+    } else {
+      body = "weight " + cur.wt + " &gt; " + cur.w + ", so it cannot fit: dp[" + cur.i + "][" + cur.w + "] = dp[" + (cur.i-1) + "][" + cur.w + "] = " + cur.res;
+    }
+    cap.innerHTML = head + "<br>" + body;
+  }
+
+  function renderResult(idx){
+    var done = (idx >= steps.length - 1) && steps.length > 0;
+    if (!done){
+      $("outValue").textContent = "—";
+      $("outWeight").textContent = "—";
+      $("outItems").innerHTML = '<span class="muted">Run the table to the end to see the chosen items.</span>';
+      return;
+    }
+    var set = chosen();
+    var tw = 0, tv = 0;
+    var html = "";
+    set.forEach(function(o){
+      tw += o.item.w; tv += o.item.v;
+      html += '<span class="chip">' + esc(o.item.name || ("Item " + (o.idx+1))) +
+              ' <span>w ' + o.item.w + ' · v ' + o.item.v + '</span></span>';
+    });
+    if (!set.length) html = '<span class="muted">No item fits the capacity.</span>';
+    $("outValue").textContent = String(dp[items.length][capacity]);
+    $("outWeight").textContent = String(tw) + " / " + capacity;
+    $("outItems").innerHTML = html;
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c];
+    });
+  }
+
+  /* ----------------------------------------------------------- playback */
+  function step(){
+    if (stepIdx >= steps.length - 1){ stop(); render(stepIdx); return; }
+    stepIdx++;
+    render(stepIdx);
+  }
+
+  function stop(){
+    playing = false;
+    if (timer){ clearTimeout(timer); timer = null; }
+    var p = $("play"); if (p) p.textContent = "▶ Play";
+  }
+
+  function tick(){
+    if (!playing) return;
+    if (stepIdx >= steps.length - 1){ stop(); render(stepIdx); return; }
+    step();
+    timer = setTimeout(tick, speedMs);
+  }
+
+  $("play").addEventListener("click", function(){
+    if (playing){ stop(); render(stepIdx); return; }
+    var tw = document.querySelector(".tablewrap");
+    if (tw && tw.getBoundingClientRect().top > window.innerHeight * 0.55){
+      tw.scrollIntoView({behavior:"smooth", block:"center"});
+    }
+    if (stepIdx >= steps.length - 1) stepIdx = -1;
+    playing = true;
+    render(stepIdx);
+    timer = setTimeout(tick, 120);
+  });
+
+  $("step").addEventListener("click", function(){
+    stop();
+    step();
+  });
+
+  $("resetRun").addEventListener("click", function(){
+    stop();
+    stepIdx = -1;
+    render(-1);
+  });
+
+  $("showAll").addEventListener("click", function(){
+    stop();
+    stepIdx = steps.length - 1;
+    render(stepIdx);
+  });
+
+  /* --------------------------------------------------- the two methods */
+  function knapTopDown(list, W){
+    var n = list.length;
+    var memo = new Map();
+    var hitCount = 0;
+    function f(i, w){
+      if (i === 0 || w === 0) return 0;             // base cases
+      var key = i * (W + 1) + w;
+      var got = memo.get(key);
+      if (got !== undefined){ hitCount++; return got; }
+      var wi = list[i-1].w, vi = list[i-1].v, best;
+      if (wi <= w){
+        var withItem = vi + f(i-1, w-wi);
+        var without  = f(i-1, w);
+        best = withItem > without ? withItem : without;
+      } else {
+        best = f(i-1, w);
+      }
+      memo.set(key, best);
+      return best;
+    }
+    var value = f(n, W);
+    return {value:value, states:memo.size, cacheHits:hitCount};
+  }
+
+  function knapBottomUp(list, W){
+    var n = list.length;
+    var cells = (n+1) * (W+1);
+    var table = new Int32Array(cells);
+    for (var i = 1; i <= n; i++){
+      var wi = list[i-1].w, vi = list[i-1].v;
+      var rowOff = i * (W+1), prevOff = (i-1) * (W+1);
+      for (var w = 1; w <= W; w++){
+        if (wi <= w){
+          var withItem = vi + table[prevOff + w - wi];
+          var without  = table[prevOff + w];
+          table[rowOff + w] = withItem > without ? withItem : without;
+        } else {
+          table[rowOff + w] = table[prevOff + w];
+        }
+      }
+    }
+    return {value:table[n*(W+1) + W], cells:cells};
+  }
+
+  function bench(fn){
+    // warm up the JIT first, then grow the repeat count until one batch
+    // takes long enough for the timer to measure it reliably
+    for (var w = 0; w < 3; w++) fn();
+    var reps = 1, probe = 0, guard = 0;
+    while (guard++ < 10){
+      var t = performance.now();
+      for (var r = 0; r < reps; r++) fn();
+      probe = performance.now() - t;
+      if (probe >= 20) break;
+      reps *= 4;
+    }
+    var start = performance.now();
+    for (var r2 = 0; r2 < reps; r2++) fn();
+    var total = performance.now() - start;
+    return {ms: total / reps, reps: reps};
+  }
+
+  function fmtTime(ms){
+    if (ms < 0.001) return (ms*1e6).toFixed(0) + " ns";
+    if (ms < 1) return (ms*1000).toFixed(1) + " µs";
+    if (ms < 100) return ms.toFixed(2) + " ms";
+    return ms.toFixed(1) + " ms";
+  }
+  function fmtBytes(b){
+    if (b < 1024) return b + " B";
+    if (b < 1024*1024) return (b/1024).toFixed(1) + " KB";
+    return (b/1048576).toFixed(2) + " MB";
+  }
+
+  function compareOn(list, W, label){
+    var td = knapTopDown(list, W);
+    var bu = knapBottomUp(list, W);
+    var t1 = bench(function(){ knapTopDown(list, W); });
+    var t2 = bench(function(){ knapBottomUp(list, W); });
+    var memTD = td.states * 56;             // estimate: Map entry + number
+    var memBU = bu.cells * 4;               // Int32Array
+    var agree = (td.value === bu.value);
+    var ratio = t1.ms > 0 ? (t2.ms / t1.ms) : 0;
+
+    var html = "";
+    html += '<table class="cmp"><thead><tr><th></th><th>Top-down</th><th>Bottom-up</th></tr></thead><tbody>';
+    html += '<tr><td>Answer</td><td>' + td.value + '</td><td>' + bu.value + '</td></tr>';
+    html += '<tr><td>Measured time</td><td>' + fmtTime(t1.ms) + '</td><td>' + fmtTime(t2.ms) + '</td></tr>';
+    html += '<tr><td>States stored</td><td>' + td.states.toLocaleString() + '</td><td>' + bu.cells.toLocaleString() + '</td></tr>';
+    html += '<tr><td>Memory (est.)</td><td>~' + fmtBytes(memTD) + '</td><td>~' + fmtBytes(memBU) + '</td></tr>';
+    html += '<tr><td>Cache hits</td><td>' + td.cacheHits.toLocaleString() + '</td><td>n/a</td></tr>';
+    html += '</tbody></table>';
+    html += '<p class="muted">Average of ' + t1.reps.toLocaleString() + ' runs for top-down and ' + t2.reps.toLocaleString() + ' for bottom-up, after a warm-up. Memory is an estimate: ' + td.states + ' Map entries × 56 B versus ' + bu.cells + ' table cells × 4 B.</p>';
+
+    var verdict;
+    if (!agree){
+      verdict = 'The two methods disagree, which means a bug — top-down says ' + td.value + ', bottom-up says ' + bu.value + '.';
+    } else if (td.states < bu.cells && t1.ms < t2.ms){
+      verdict = '<b>Top-down wins here.</b> It only ever computed the ' + td.states + ' states the recursion actually reached, while bottom-up filled all ' + bu.cells + ' cells.';
+    } else if (bu.cells <= td.states && t2.ms <= t1.ms){
+      verdict = '<b>Bottom-up wins here.</b> It filled ' + bu.cells + ' cells with no recursion and no Map bookkeeping, and it never has to re-descend to an answer.';
+    } else if (t1.ms < t2.ms){
+      verdict = '<b>Top-down was faster</b> on this input (' + fmtTime(t1.ms) + ' vs ' + fmtTime(t2.ms) + '), though it stored ' + td.states + ' states against ' + bu.cells + ' cells.';
+    } else {
+      verdict = '<b>Bottom-up was faster</b> on this input (' + fmtTime(t2.ms) + ' vs ' + fmtTime(t1.ms) + '), at the cost of computing all ' + bu.cells + ' cells.';
+    }
+    verdict += ' Both return ' + (agree ? 'the same answer, ' + td.value + '.' : 'different answers — see above.');
+
+    html += '<div class="verdict">' + verdict + '</div>';
+    return html;
+  }
+
+  $("runCmp").addEventListener("click", function(){
+    var out = $("cmpOut");
+    out.innerHTML = '<p class="muted" style="margin-top:10px">Running…</p>';
+    setTimeout(function(){
+      try {
+        out.innerHTML = compareOn(items.map(function(o){ return {w:o.w, v:o.v}; }), capacity);
+      } catch(e){
+        out.innerHTML = '<p style="color:var(--bad)">Could not run the comparison: ' + esc(e.message) + '</p>';
+      }
+    }, 30);
+  });
+
+  $("runStress").addEventListener("click", function(){
+    var out = $("stressOut");
+    out.innerHTML = '<p class="muted" style="margin-top:10px">Running…</p>';
+    setTimeout(function(){
+      // deterministic pseudo-random items, so every run shows the same numbers
+      var seed = 20261209;
+      function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+      var big = [];
+      for (var i = 0; i < 25; i++){
+        big.push({w: 1 + Math.floor(rnd()*40), v: 1 + Math.floor(rnd()*100)});
+      }
+      var W = 200;
+      try {
+        out.innerHTML = '<p class="muted" style="margin-top:10px">25 items, capacity ' + W + ' → ' + (25+1)*(W+1) + ' cells.</p>' +
+                        compareOn(big, W);
+      } catch(e){
+        out.innerHTML = '<p style="color:var(--bad)">Could not run the stress test: ' + esc(e.message) + '</p>';
+      }
+    }, 30);
+  });
+
+  /* -------------------------------------------------------------- start */
+  renderItems();
+  rebuild();
+})();
+</script>
+</body>
+</html>
