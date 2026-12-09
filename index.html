@@ -761,7 +761,7 @@ else:
     html += '<tr><td>Answer</td><td>' + td.value + '</td><td>' + bu.value + '</td></tr>';
     html += '<tr><td>Measured time</td><td>' + fmtTime(t1.ms) + '</td><td>' + fmtTime(t2.ms) + '</td></tr>';
     html += '<tr><td>States stored</td><td>' + td.states.toLocaleString() + '</td><td>' + bu.cells.toLocaleString() + '</td></tr>';
-    html += '<tr><td>Memory (est.)</td><td>~' + fmtBytes(memTD) + '</td><td>~' + fmtBytes(memBU) + '</td></tr>';
+    html += '<tr><td>Memory (est.)</td><td>' + fmtBytes(memTD) + '</td><td>' + fmtBytes(memBU) + '</td></tr>';
     html += '<tr><td>Cache hits</td><td>' + td.cacheHits.toLocaleString() + '</td><td>n/a</td></tr>';
     html += '</tbody></table>';
     html += '<p class="muted">Average of ' + t1.reps.toLocaleString() + ' runs for top-down and ' + t2.reps.toLocaleString() + ' for bottom-up, after a warm-up. Memory is an estimate: ' + td.states + ' Map entries × 56 B versus ' + bu.cells + ' table cells × 4 B.</p>';
